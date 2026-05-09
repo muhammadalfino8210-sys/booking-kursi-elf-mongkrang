@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Booking ELF Mongkrang</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    background:#f2f2f2;
+    text-align:center;
+    padding:20px;
+}
+
+h1{
+    margin-bottom:5px;
+}
+
+p{
+    color:#555;
+}
+
+input{
+    padding:12px;
+    width:220px;
+    border-radius:10px;
+    border:1px solid #ccc;
+    margin-top:10px;
+}
+
+button{
+    padding:12px 16px;
+    border:none;
+    border-radius:10px;
+    background:#007bff;
+    color:white;
+    cursor:pointer;
+    margin-left:5px;
+}
+
+#seatContainer{
+    display:grid;
+    grid-template-columns:repeat(4,75px);
+    gap:12px;
+    justify-content:center;
+    margin-top:30px;
+}
+
+.seat{
+    width:75px;
+    height:75px;
+    background:white;
+    border:2px solid #333;
+    border-radius:12px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:12px;
+    text-align:center;
+    cursor:pointer;
+    padding:5px;
+    transition:0.2s;
+}
+
+.seat:hover{
+    transform:scale(1.05);
+}
+
+.booked{
+    background:#ff5c5c;
+    color:white;
+    border:none;
+}
+
+</style>
+</head>
+<body>
+
+<h1>BOOKING ELF</h1>
+<p>Bukit Mongkrang</p>
+
+<input type="text" id="nameInput" placeholder="Masukkan nama panggilan">
+<button onclick="saveName()">Simpan</button>
+
+<div id="seatContainer"></div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+
+// Firebase Config
+const firebaseConfig = {
+  apiKey: "AIzaSyB-0vQfRqo8hg8Nnx9OjdupN8_QWuDAviM",
+  authDomain: "booking-elf.firebaseapp.com",
+  databaseURL: "https://booking-elf-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "booking-elf",
+  storageBucket: "booking-elf.firebasestorage.app",
+  messagingSenderId: "962719974645",
+  appId: "1:962719974645:web:1a5d74ef571593f822b1bc",
+  measurementId: "G-64KN3WGBCT"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+
+const db = firebase.database();
+
+const seatContainer = document.getElementById("seatContainer");
+
+let username = "";
+
+// Simpan nama
+function saveName(){
+
+    const input = document.getElementById("nameInput").value.trim();
+
+    if(input === ""){
+        alert("Masukkan nama dulu");
+        return;
+    }
+
+    username = input;
+
+    alert("Halo " + username);
+}
+
+// Jumlah kursi
+const totalSeats = 14;
+
+// Buat kursi
+for(let i = 1; i <= totalSeats; i++){
+
+    const seat = document.createElement("div");
+
+    seat.className = "seat";
+
+    seat.id = "seat-" + i;
+
+    seat.innerHTML = "Kursi " + i;
+
+    seat.onclick = () => bookSeat(i);
+
+    seatContainer.appendChild(seat);
+}
+
+// Booking kursi
+function bookSeat(number){
+
+    if(username === ""){
+        alert("Masukkan nama dulu");
+        return;
+    }
+
+    db.ref("seats/" + number).once("value", snapshot => {
+
+        if(snapshot.exists()){
+
+            alert("Kursi sudah dibooking");
+
+        }else{
+
+            db.ref("seats/" + number).set({
+                name: username
+            });
+
+        }
+
+    });
+
+}
+
+// Realtime update
+db.ref("seats").on("value", snapshot => {
+
+    const data = snapshot.val() || {};
+
+    // Reset semua kursi
+    for(let i = 1; i <= totalSeats; i++){
+
+        const seat = document.getElementById("seat-" + i);
+
+        seat.classList.remove("booked");
+
+        seat.innerHTML = "Kursi " + i;
+    }
+
+    // Isi kursi booking
+    for(let key in data){
+
+        const seat = document.getElementById("seat-" + key);
+
+        seat.classList.add("booked");
+
+        seat.innerHTML = data[key].name;
+    }
+
+});
+
+</script>
+
+</body>
+</html>
